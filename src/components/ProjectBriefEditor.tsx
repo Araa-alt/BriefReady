@@ -128,19 +128,19 @@ export function ProjectBriefEditor({
           />
         </div>
 
-        {/* Business Goals */}
+        {/* Confirmed Business Goals */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="brief-goals"
               className="text-xs font-semibold text-slate-700"
             >
-              Business Goals
+              Business Goals (Confirmed)
             </label>
             {brief.businessGoals.length === 0 && (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>To be confirmed</span>
+                <span>Not explicitly stated — To be confirmed</span>
               </span>
             )}
           </div>
@@ -151,6 +151,43 @@ export function ProjectBriefEditor({
             onChange={(e) => updateField("businessGoals", parseListInput(e.target.value))}
             className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed focus:border-blue-600 focus:outline-none ${
               brief.businessGoals.length === 0 ? "text-slate-500 italic" : "text-slate-800"
+            }`}
+          />
+        </div>
+
+        {/* Inferred Business Objectives */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="brief-inferred-goals"
+              className="text-xs font-semibold text-slate-700"
+            >
+              Inferred Business Objectives
+            </label>
+            <span className="text-xs font-medium text-slate-500">
+              Context-inferred (not confirmed)
+            </span>
+          </div>
+          <textarea
+            id="brief-inferred-goals"
+            rows={3}
+            value={
+              brief.inferredBusinessObjectives.length > 0
+                ? brief.inferredBusinessObjectives.join("\n")
+                : "None inferred — To be confirmed"
+            }
+            onChange={(e) =>
+              updateField(
+                "inferredBusinessObjectives",
+                parseListInput(e.target.value).filter(
+                  (line) => line.toLowerCase() !== "none inferred — to be confirmed"
+                )
+              )
+            }
+            className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed focus:border-blue-600 focus:outline-none ${
+              brief.inferredBusinessObjectives.length === 0
+                ? "text-slate-500 italic"
+                : "text-slate-800"
             }`}
           />
         </div>
@@ -326,12 +363,17 @@ export function ProjectBriefEditor({
             >
               Target Audience
             </label>
-            {isUnconfirmed(brief.targetAudience) && (
+            {brief.targetAudience.toLowerCase().includes("inferred") ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Inferred — verify with client</span>
+              </span>
+            ) : isUnconfirmed(brief.targetAudience) ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>To be confirmed</span>
               </span>
-            )}
+            ) : null}
           </div>
           <textarea
             id="brief-audience"

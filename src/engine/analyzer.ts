@@ -184,12 +184,18 @@ const GENERIC_DELIVERABLE_WORDS = new Set([
   "containing",
   "including",
   "featuring",
+  "specified",
+  "deliverable",
+  "deliverables",
+  "new",
   "five",
   "single",
   "multi",
   "high",
   "level",
-  "deliverable",
+  "full",
+  "complete",
+  "overview",
 ]);
 
 function extractComponentKeywords(text: string): string[] {
@@ -197,7 +203,28 @@ function extractComponentKeywords(text: string): string[] {
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
-    .filter((w) => w.length >= 4 && !GENERIC_DELIVERABLE_WORDS.has(w));
+    .filter((w) => w.length >= 3 && !GENERIC_DELIVERABLE_WORDS.has(w));
+}
+
+function phrasesOverlap(a: string, b: string): boolean {
+  const normA = a.trim().toLowerCase();
+  const normB = b.trim().toLowerCase();
+  if (!normA || !normB) return false;
+  return normA === normB || normA.includes(normB) || normB.includes(normA);
+}
+
+function isSameCoreWebsiteDeliverable(
+  aText: string,
+  aPhrase: string,
+  bText: string,
+  bPhrase: string
+): boolean {
+  const aLower = aText.toLowerCase();
+  const bLower = bText.toLowerCase();
+  const bothMentionWebsite =
+    (aLower.includes("website") || aLower.includes("site")) &&
+    (bLower.includes("website") || bLower.includes("site"));
+  return bothMentionWebsite && phrasesOverlap(aPhrase, bPhrase);
 }
 
 function normalizeConsistency(analysis: BriefReadyAnalysis): BriefReadyAnalysis {
@@ -205,12 +232,16 @@ function normalizeConsistency(analysis: BriefReadyAnalysis): BriefReadyAnalysis 
     (r) => r.category === "high_level_deliverable"
   );
 
-  // 1. Deduplicate checklist entries whose components are already covered by a parent high-level deliverable
-  const rawChecklist = [...analysis.deliverablesChecklist];
+  // 1. Deduplicate checklist entries whose components or overarching website scope are already covered
+  const rawChecklist = analysis.deliverablesChecklist.map((item) => ({
+    ...item,
+    unresolvedImplementationTasks: [...item.unresolvedImplementationTasks],
+  }));
   const highLevelParents = rawChecklist.filter(
     (item) =>
       item.granularity === "high_level" &&
-      extractComponentKeywords(item.deliverable).length >= 2
+      (extractComponentKeywords(item.deliverable).length >= 2 ||
+        item.deliverable.toLowerCase().includes("website"))
   );
 
   const checklist: BriefReadyAnalysis["deliverablesChecklist"] = [];
@@ -218,6 +249,22 @@ function normalizeConsistency(analysis: BriefReadyAnalysis): BriefReadyAnalysis 
     const itemKeywords = extractComponentKeywords(item.deliverable);
     const parentMatch = highLevelParents.find((parent) => {
       if (parent === item) return false;
+      if (
+        item.granularity === "high_level" &&
+        isSameCoreWebsiteDeliverable(
+          parent.deliverable,
+          parent.exactSupportingPhrase,
+          item.deliverable,
+          item.exactSupportingPhrase
+        )
+      ) {
+        // Keep the richer parent entry and fold any extra tasks into it
+        return (
+          parent.deliverable.length > item.deliverable.length ||
+          (parent.deliverable.length === item.deliverable.length &&
+            rawChecklist.indexOf(parent) < rawChecklist.indexOf(item))
+        );
+      }
       const parentKeywords = new Set(extractComponentKeywords(parent.deliverable));
       if (itemKeywords.length === 0) {
         return item.exactSupportingPhrase === parent.exactSupportingPhrase;
@@ -227,7 +274,6 @@ function normalizeConsistency(analysis: BriefReadyAnalysis): BriefReadyAnalysis 
     });
 
     if (parentMatch) {
-      // Preserve any unique unresolved implementation tasks on the parent item
       const existingTasks = new Set(
         parentMatch.unresolvedImplementationTasks.map((t) => t.toLowerCase())
       );
@@ -260,6 +306,17 @@ function normalizeConsistency(analysis: BriefReadyAnalysis): BriefReadyAnalysis 
         delivNorm === reqNorm ||
         delivNorm.includes(reqNorm) ||
         reqNorm.includes(delivNorm)
+      ) {
+        return true;
+      }
+      if (
+        c.granularity === "high_level" &&
+        isSameCoreWebsiteDeliverable(
+          c.deliverable,
+          c.exactSupportingPhrase,
+          item.requirement,
+          item.exactSupportingPhrase
+        )
       ) {
         return true;
       }
@@ -302,6 +359,15 @@ function normalizeConsistency(analysis: BriefReadyAnalysis): BriefReadyAnalysis 
       brief.businessGoals = confirmedGoals;
     }
   }
+  const explicitGoalSet = new Set(brief.businessGoals.map((g) => g.toLowerCase()));
+  brief.inferredBusinessObjectives = (brief.inferredBusinessObjectives ?? [])
+    .filter((obj) => !explicitGoalSet.has(obj.toLowerCase()))
+    .map((obj) =>
+      obj.toLowerCase().includes("inferred")
+        ? obj
+        : `Inferred (not explicitly stated): ${obj}`
+    );
+
   if (brief.functionalRequirements.length === 0) {
     const confirmedFuncs = analysis.confirmedRequirements
       .filter((r) => r.category === "functional_requirement")

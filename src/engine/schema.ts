@@ -73,6 +73,7 @@ export const DraftProjectBriefSchema = z.object({
   projectTitle: z.string().min(1),
   projectSummary: z.string().min(1),
   businessGoals: z.array(z.string().min(1)),
+  inferredBusinessObjectives: z.array(z.string().min(1)),
   highLevelDeliverables: z.array(z.string().min(1)),
   functionalRequirements: z.array(z.string().min(1)),
   designRequirements: z.string().min(1),
@@ -354,7 +355,13 @@ export const BRIEF_READY_RESPONSE_SCHEMA: Schema = {
         businessGoals: {
           type: Type.ARRAY,
           description:
-            "Confirmed business goals only (kept strictly separate from functional features). Empty array if none stated.",
+            "EXPLICITLY stated confirmed business goals only (never inferred objectives). Empty array if none were explicitly stated.",
+          items: { type: Type.STRING },
+        },
+        inferredBusinessObjectives: {
+          type: Type.ARRAY,
+          description:
+            "Reasonably inferred business objectives based on context (e.g. attracting customers/inquiries) when not explicitly stated. Label each clearly as inferred; never duplicate explicit businessGoals.",
           items: { type: Type.STRING },
         },
         highLevelDeliverables: {
@@ -381,7 +388,8 @@ export const BRIEF_READY_RESPONSE_SCHEMA: Schema = {
         },
         targetAudience: {
           type: Type.STRING,
-          description: "Explicitly stated target audience, or 'To be confirmed'.",
+          description:
+            "Explicitly specified audience segments labeled 'Confirmed: ...', OR a cautious contextual inference labeled 'Likely audience (inferred from context, not explicitly stated): ... — To be confirmed', OR 'To be confirmed'.",
         },
         timelineAndMilestones: {
           type: Type.STRING,
@@ -402,6 +410,7 @@ export const BRIEF_READY_RESPONSE_SCHEMA: Schema = {
         "projectTitle",
         "projectSummary",
         "businessGoals",
+        "inferredBusinessObjectives",
         "highLevelDeliverables",
         "functionalRequirements",
         "designRequirements",

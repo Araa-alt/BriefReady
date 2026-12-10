@@ -42,8 +42,13 @@ export function formatProjectBriefText(brief: EditableProjectBrief): string {
     "PROJECT OVERVIEW",
     brief.projectSummary || "To be confirmed",
     "",
-    "BUSINESS GOALS",
+    "BUSINESS GOALS (Confirmed)",
     formatList(brief.businessGoals),
+    "",
+    "INFERRED BUSINESS OBJECTIVES (Not Explicitly Stated — To Be Confirmed)",
+    brief.inferredBusinessObjectives.length > 0
+      ? brief.inferredBusinessObjectives.map((item) => `- ${item}`).join("\n")
+      : "- None inferred",
     "",
     "CONFIRMED DELIVERABLES",
     formatList(brief.highLevelDeliverables),
