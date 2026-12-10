@@ -37,7 +37,10 @@ export const UnclearRequirementSchema = z.object({
   whatNeedsClarification: z.string().min(1),
 });
 
+export const MissingUrgencyEnum = z.enum(["blocking", "important", "optional"]);
+
 export const MissingInformationSchema = z.object({
+  urgency: MissingUrgencyEnum,
   category: RequirementCategoryEnum,
   missingDetail: z.string().min(1),
   whyItMatters: z.string().min(1),
@@ -180,10 +183,16 @@ export const BRIEF_READY_RESPONSE_SCHEMA: Schema = {
     missingInformation: {
       type: Type.ARRAY,
       description:
-        "Important project decisions, constraints, or details not specified by the client (inferences/gaps with no fabricated quotes). Do not treat missing details as mandatory features.",
+        "Important project decisions not specified by the client, prioritised by urgency (blocking -> important -> optional). Do not treat missing details as mandatory features.",
       items: {
         type: Type.OBJECT,
         properties: {
+          urgency: {
+            type: Type.STRING,
+            enum: ["blocking", "important", "optional"],
+            description:
+              "'blocking' if scope or development cannot proceed without it; 'important' if needed for implementation planning; 'optional' if it can be decided later.",
+          },
           category: {
             type: Type.STRING,
             enum: CATEGORY_ENUM_VALUES,
@@ -203,6 +212,7 @@ export const BRIEF_READY_RESPONSE_SCHEMA: Schema = {
           },
         },
         required: [
+          "urgency",
           "category",
           "missingDetail",
           "whyItMatters",

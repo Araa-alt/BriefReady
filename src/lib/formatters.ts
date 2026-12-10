@@ -14,15 +14,33 @@ export const CATEGORY_LABELS: Record<
   project_constraint: "Constraint & Deadline",
 };
 
+export const MISSING_URGENCY_LABELS: Record<
+  BriefReadyAnalysis["missingInformation"][number]["urgency"],
+  { label: string; description: string }
+> = {
+  blocking: {
+    label: "Blocking Decision",
+    description: "Must be resolved before scope or development can proceed",
+  },
+  important: {
+    label: "Important Decision",
+    description: "Needed for implementation planning",
+  },
+  optional: {
+    label: "Optional Decision",
+    description: "Can be decided later",
+  },
+};
+
 export function formatProjectBriefText(brief: EditableProjectBrief): string {
   const formatList = (items: string[]) =>
     items.length > 0 ? items.map((item) => `- ${item}`).join("\n") : "- To be confirmed";
 
   return [
-    `PROJECT BRIEF: ${brief.projectTitle}`,
+    `PROJECT BRIEF: ${brief.projectTitle || "To be confirmed"}`,
     "",
     "PROJECT OVERVIEW",
-    brief.projectSummary,
+    brief.projectSummary || "To be confirmed",
     "",
     "BUSINESS GOALS",
     formatList(brief.businessGoals),
@@ -34,19 +52,19 @@ export function formatProjectBriefText(brief: EditableProjectBrief): string {
     formatList(brief.functionalRequirements),
     "",
     "DESIGN REQUIREMENTS",
-    brief.designRequirements,
+    brief.designRequirements || "To be confirmed",
     "",
     "TECHNICAL REQUIREMENTS",
-    brief.technicalRequirements,
+    brief.technicalRequirements || "To be confirmed",
     "",
     "TARGET AUDIENCE",
-    brief.targetAudience,
+    brief.targetAudience || "To be confirmed",
     "",
     "TIMELINE AND MILESTONES",
-    brief.timelineAndMilestones,
+    brief.timelineAndMilestones || "To be confirmed",
     "",
     "BUDGET AND CONSTRAINTS",
-    brief.budgetAndConstraints,
+    brief.budgetAndConstraints || "To be confirmed",
     "",
     "UNRESOLVED DECISIONS",
     formatList(brief.unresolvedImplementationTasks),
@@ -150,7 +168,7 @@ export function formatCompleteOutputText(
       ? analysis.missingInformation
           .map(
             (m) =>
-              `- [${CATEGORY_LABELS[m.category]}] ${m.missingDetail}\n  Why it matters: ${m.whyItMatters}\n  Suggested clarification: ${m.suggestedClarification}`
+              `- [${MISSING_URGENCY_LABELS[m.urgency].label} · ${CATEGORY_LABELS[m.category]}] ${m.missingDetail}\n  Why it matters: ${m.whyItMatters}\n  Suggested clarification: ${m.suggestedClarification}`
           )
           .join("\n")
       : "- None identified.",

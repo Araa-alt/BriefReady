@@ -10,14 +10,24 @@ interface ProjectBriefEditorProps {
 }
 
 function isUnconfirmed(value: string): boolean {
-  return value.toLowerCase().includes("to be confirmed");
+  const trimmed = value.trim();
+  return trimmed === "" || trimmed.toLowerCase().includes("to be confirmed");
 }
 
-function linesToArray(text: string): string[] {
-  return text
+function displayListValue(items: string[]): string {
+  return items.length > 0 ? items.join("\n") : "To be confirmed";
+}
+
+function parseListInput(text: string): string[] {
+  const lines = text
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+    .filter((line) => line.length > 0 && line.toLowerCase() !== "to be confirmed");
+  return lines;
+}
+
+function displayTextValue(value: string): string {
+  return value.trim().length > 0 ? value : "To be confirmed";
 }
 
 export function ProjectBriefEditor({
@@ -45,7 +55,7 @@ export function ProjectBriefEditor({
             Draft Project Brief
           </h2>
           <p className="mt-0.5 text-xs text-slate-600">
-            Built strictly from confirmed information. Edit any field directly before sharing with your client.
+            Populated from confirmed information. Unspecified fields are marked “To be confirmed” and all fields are editable.
           </p>
         </div>
 
@@ -69,8 +79,8 @@ export function ProjectBriefEditor({
 
       <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
         {/* Project Title */}
-        <div className="md:col-span-2 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="md:col-span-2 space-y-2">
+          <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="brief-title"
               className="text-xs font-semibold text-slate-700"
@@ -78,24 +88,24 @@ export function ProjectBriefEditor({
               Project Title
             </label>
             {isUnconfirmed(brief.projectTitle) && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800">
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                Needs confirmation
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>To be confirmed</span>
               </span>
             )}
           </div>
           <input
             id="brief-title"
             type="text"
-            value={brief.projectTitle}
+            value={displayTextValue(brief.projectTitle)}
             onChange={(e) => updateField("projectTitle", e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-blue-600 focus:outline-none"
           />
         </div>
 
         {/* Project Overview */}
-        <div className="md:col-span-2 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="md:col-span-2 space-y-2">
+          <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="brief-summary"
               className="text-xs font-semibold text-slate-700"
@@ -103,82 +113,113 @@ export function ProjectBriefEditor({
               Project Overview
             </label>
             {isUnconfirmed(brief.projectSummary) && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800">
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                Contains unconfirmed scope
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Includes unconfirmed scope</span>
               </span>
             )}
           </div>
           <textarea
             id="brief-summary"
             rows={3}
-            value={brief.projectSummary}
+            value={displayTextValue(brief.projectSummary)}
             onChange={(e) => updateField("projectSummary", e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"
           />
         </div>
 
         {/* Business Goals */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="brief-goals"
-            className="block text-xs font-semibold text-slate-700"
-          >
-            Business Goals (one per line)
-          </label>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="brief-goals"
+              className="text-xs font-semibold text-slate-700"
+            >
+              Business Goals
+            </label>
+            {brief.businessGoals.length === 0 && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>To be confirmed</span>
+              </span>
+            )}
+          </div>
           <textarea
             id="brief-goals"
             rows={3}
-            placeholder="To be confirmed"
-            value={brief.businessGoals.join("\n")}
-            onChange={(e) => updateField("businessGoals", linesToArray(e.target.value))}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"
+            value={displayListValue(brief.businessGoals)}
+            onChange={(e) => updateField("businessGoals", parseListInput(e.target.value))}
+            className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed focus:border-blue-600 focus:outline-none ${
+              brief.businessGoals.length === 0 ? "text-slate-500 italic" : "text-slate-800"
+            }`}
           />
         </div>
 
         {/* Confirmed Deliverables */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="brief-deliverables"
-            className="block text-xs font-semibold text-slate-700"
-          >
-            Confirmed Deliverables (one per line)
-          </label>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="brief-deliverables"
+              className="text-xs font-semibold text-slate-700"
+            >
+              Confirmed Deliverables
+            </label>
+            {brief.highLevelDeliverables.length === 0 && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>To be confirmed</span>
+              </span>
+            )}
+          </div>
           <textarea
             id="brief-deliverables"
             rows={3}
-            placeholder="To be confirmed"
-            value={brief.highLevelDeliverables.join("\n")}
+            value={displayListValue(brief.highLevelDeliverables)}
             onChange={(e) =>
-              updateField("highLevelDeliverables", linesToArray(e.target.value))
+              updateField("highLevelDeliverables", parseListInput(e.target.value))
             }
-            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"
+            className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed focus:border-blue-600 focus:outline-none ${
+              brief.highLevelDeliverables.length === 0
+                ? "text-slate-500 italic"
+                : "text-slate-800"
+            }`}
           />
         </div>
 
         {/* Functional Requirements */}
-        <div className="md:col-span-2 space-y-1.5">
-          <label
-            htmlFor="brief-functional"
-            className="block text-xs font-semibold text-slate-700"
-          >
-            Functional Requirements (one per line)
-          </label>
+        <div className="md:col-span-2 space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="brief-functional"
+              className="text-xs font-semibold text-slate-700"
+            >
+              Functional Requirements
+            </label>
+            {brief.functionalRequirements.length === 0 && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>To be confirmed</span>
+              </span>
+            )}
+          </div>
           <textarea
             id="brief-functional"
             rows={3}
-            placeholder="To be confirmed"
-            value={brief.functionalRequirements.join("\n")}
+            value={displayListValue(brief.functionalRequirements)}
             onChange={(e) =>
-              updateField("functionalRequirements", linesToArray(e.target.value))
+              updateField("functionalRequirements", parseListInput(e.target.value))
             }
-            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"
+            className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed focus:border-blue-600 focus:outline-none ${
+              brief.functionalRequirements.length === 0
+                ? "text-slate-500 italic"
+                : "text-slate-800"
+            }`}
           />
         </div>
 
         {/* Design Requirements */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="brief-design"
               className="text-xs font-semibold text-slate-700"
@@ -186,24 +227,24 @@ export function ProjectBriefEditor({
               Design Requirements
             </label>
             {isUnconfirmed(brief.designRequirements) && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800">
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                Unresolved details
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Needs confirmation</span>
               </span>
             )}
           </div>
           <textarea
             id="brief-design"
             rows={2}
-            value={brief.designRequirements}
+            value={displayTextValue(brief.designRequirements)}
             onChange={(e) => updateField("designRequirements", e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"
           />
         </div>
 
         {/* Technical Requirements */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="brief-technical"
               className="text-xs font-semibold text-slate-700"
@@ -211,24 +252,24 @@ export function ProjectBriefEditor({
               Technical Requirements
             </label>
             {isUnconfirmed(brief.technicalRequirements) && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800">
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                Unresolved details
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Needs confirmation</span>
               </span>
             )}
           </div>
           <textarea
             id="brief-technical"
             rows={2}
-            value={brief.technicalRequirements}
+            value={displayTextValue(brief.technicalRequirements)}
             onChange={(e) => updateField("technicalRequirements", e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"
           />
         </div>
 
         {/* Timeline & Milestones */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="brief-timeline"
               className="text-xs font-semibold text-slate-700"
@@ -236,24 +277,24 @@ export function ProjectBriefEditor({
               Timeline and Milestones
             </label>
             {isUnconfirmed(brief.timelineAndMilestones) && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800">
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                To be confirmed
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>To be confirmed</span>
               </span>
             )}
           </div>
           <textarea
             id="brief-timeline"
             rows={2}
-            value={brief.timelineAndMilestones}
+            value={displayTextValue(brief.timelineAndMilestones)}
             onChange={(e) => updateField("timelineAndMilestones", e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"
           />
         </div>
 
         {/* Budget & Constraints */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="brief-budget"
               className="text-xs font-semibold text-slate-700"
@@ -261,54 +302,65 @@ export function ProjectBriefEditor({
               Budget and Constraints
             </label>
             {isUnconfirmed(brief.budgetAndConstraints) && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800">
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                To be confirmed
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>To be confirmed</span>
               </span>
             )}
           </div>
           <textarea
             id="brief-budget"
             rows={2}
-            value={brief.budgetAndConstraints}
+            value={displayTextValue(brief.budgetAndConstraints)}
             onChange={(e) => updateField("budgetAndConstraints", e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"
           />
         </div>
 
         {/* Target Audience */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="brief-audience"
-            className="block text-xs font-semibold text-slate-700"
-          >
-            Target Audience
-          </label>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="brief-audience"
+              className="text-xs font-semibold text-slate-700"
+            >
+              Target Audience
+            </label>
+            {isUnconfirmed(brief.targetAudience) && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>To be confirmed</span>
+              </span>
+            )}
+          </div>
           <textarea
             id="brief-audience"
             rows={2}
-            value={brief.targetAudience}
+            value={displayTextValue(brief.targetAudience)}
             onChange={(e) => updateField("targetAudience", e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"
           />
         </div>
 
         {/* Unresolved Decisions */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="brief-unresolved"
-            className="block text-xs font-semibold text-slate-700"
-          >
-            Unresolved Decisions (one per line)
-          </label>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="brief-unresolved"
+              className="text-xs font-semibold text-slate-700"
+            >
+              Unresolved Decisions
+            </label>
+            <span className="text-xs text-slate-500">One item per line</span>
+          </div>
           <textarea
             id="brief-unresolved"
             rows={3}
-            value={brief.unresolvedImplementationTasks.join("\n")}
+            value={displayListValue(brief.unresolvedImplementationTasks)}
             onChange={(e) =>
               updateField(
                 "unresolvedImplementationTasks",
-                linesToArray(e.target.value)
+                parseListInput(e.target.value)
               )
             }
             className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-blue-600 focus:outline-none"

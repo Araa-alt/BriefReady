@@ -103,28 +103,29 @@ export function DeliverablesAndQuestions({
                       >
                         {item.deliverable}
                       </span>
-                      <span className="block text-xs text-slate-500">
-                        Confirmed ·{" "}
+                      <span className="block text-xs text-slate-600">
                         {item.granularity === "high_level"
-                          ? "High-level deliverable"
-                          : "Detailed deliverable"}
+                          ? "Confirmed high-level deliverable"
+                          : "Confirmed detailed deliverable"}
                       </span>
                     </span>
                   </label>
 
-                  <p className="pl-7 text-xs text-slate-600">
-                    <span className="font-medium text-slate-500">Evidence: </span>
-                    <span className="font-mono text-slate-800">
-                      “{item.exactSupportingPhrase}”
+                  <div className="pl-7 border-t border-slate-100 pt-2 space-y-1">
+                    <span className="block text-[11px] font-semibold text-slate-500">
+                      Supporting quotation
                     </span>
-                  </p>
+                    <p className="font-mono text-xs leading-relaxed text-slate-800">
+                      “{item.exactSupportingPhrase}”
+                    </p>
+                  </div>
 
                   {item.unresolvedImplementationTasks.length > 0 && (
-                    <div className="pl-7 pt-1">
-                      <p className="text-xs font-medium text-amber-800">
+                    <div className="pl-7 pt-1 space-y-1">
+                      <p className="text-xs font-semibold text-amber-800">
                         Unresolved implementation decisions (not yet agreed tasks):
                       </p>
-                      <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs text-slate-600">
+                      <ul className="list-disc pl-4 space-y-0.5 text-xs text-slate-600">
                         {item.unresolvedImplementationTasks.map((task, tIdx) => (
                           <li key={tIdx}>{task}</li>
                         ))}

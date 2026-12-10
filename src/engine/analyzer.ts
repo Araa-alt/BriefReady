@@ -153,6 +153,82 @@ async function callModel(
   return rawJson;
 }
 
+function normalizeConsistency(analysis: BriefReadyAnalysis): BriefReadyAnalysis {
+  const confirmedDeliverables = analysis.confirmedRequirements.filter(
+    (r) => r.category === "high_level_deliverable"
+  );
+
+  // 1. Ensure every confirmed high-level deliverable appears in deliverablesChecklist
+  const checklist = [...analysis.deliverablesChecklist];
+  for (const item of confirmedDeliverables) {
+    const reqNorm = item.requirement.toLowerCase();
+    const alreadyPresent = checklist.some((c) => {
+      const delivNorm = c.deliverable.toLowerCase();
+      return (
+        delivNorm === reqNorm ||
+        delivNorm.includes(reqNorm) ||
+        reqNorm.includes(delivNorm) ||
+        (reqNorm.includes("website") && delivNorm.includes("website"))
+      );
+    });
+    if (!alreadyPresent) {
+      checklist.push({
+        deliverable: item.requirement,
+        granularity: "high_level",
+        status: "confirmed",
+        exactSupportingPhrase: item.exactSupportingPhrase,
+        unresolvedImplementationTasks: [
+          "Architecture and detailed implementation scope to be confirmed",
+        ],
+      });
+    }
+  }
+
+  // 2. Ensure draftProjectBrief captures confirmed items and defaults empty text fields to "To be confirmed"
+  const brief = { ...analysis.draftProjectBrief };
+  if (brief.highLevelDeliverables.length === 0 && checklist.length > 0) {
+    brief.highLevelDeliverables = checklist.map((d) => d.deliverable);
+  }
+  if (brief.businessGoals.length === 0) {
+    const confirmedGoals = analysis.confirmedRequirements
+      .filter((r) => r.category === "business_goal")
+      .map((r) => r.requirement);
+    if (confirmedGoals.length > 0) {
+      brief.businessGoals = confirmedGoals;
+    }
+  }
+  if (brief.functionalRequirements.length === 0) {
+    const confirmedFuncs = analysis.confirmedRequirements
+      .filter((r) => r.category === "functional_requirement")
+      .map((r) => r.requirement);
+    if (confirmedFuncs.length > 0) {
+      brief.functionalRequirements = confirmedFuncs;
+    }
+  }
+
+  const ensureText = (val: string) => (val.trim() ? val : "To be confirmed");
+  brief.projectTitle = ensureText(brief.projectTitle);
+  brief.projectSummary = ensureText(brief.projectSummary);
+  brief.designRequirements = ensureText(brief.designRequirements);
+  brief.technicalRequirements = ensureText(brief.technicalRequirements);
+  brief.targetAudience = ensureText(brief.targetAudience);
+  brief.timelineAndMilestones = ensureText(brief.timelineAndMilestones);
+  brief.budgetAndConstraints = ensureText(brief.budgetAndConstraints);
+
+  // 3. Order missingInformation blocking -> important -> optional
+  const urgencyRank = { blocking: 0, important: 1, optional: 2 } as const;
+  const sortedMissing = [...analysis.missingInformation].sort(
+    (a, b) => urgencyRank[a.urgency] - urgencyRank[b.urgency]
+  );
+
+  return {
+    ...analysis,
+    missingInformation: sortedMissing,
+    deliverablesChecklist: checklist,
+    draftProjectBrief: brief,
+  };
+}
+
 export async function analyzeClientRequest(
   clientRequest: string,
   options?: {
@@ -213,7 +289,7 @@ Fix every listed field by copying the COMPLETE verbatim sentence from inside <<<
       return {
         originalRequest: trimmed,
         rawJson,
-        analysis,
+        analysis: normalizeConsistency(analysis),
         validation: report,
         model: activeModel,
         durationMs: Date.now() - startedAt,

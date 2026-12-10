@@ -6,12 +6,21 @@ import {
   HelpCircle,
 } from "lucide-react";
 import type { BriefReadyAnalysis } from "../engine/schema";
-import { CATEGORY_LABELS } from "../lib/formatters";
+import { CATEGORY_LABELS, MISSING_URGENCY_LABELS } from "../lib/formatters";
 
 interface AnalysisFindingsProps {
   analysis: BriefReadyAnalysis;
   originalRequest: string;
 }
+
+const URGENCY_STYLES: Record<
+  BriefReadyAnalysis["missingInformation"][number]["urgency"],
+  string
+> = {
+  blocking: "text-rose-800",
+  important: "text-amber-800",
+  optional: "text-slate-600",
+};
 
 export function AnalysisFindings({
   analysis,
@@ -52,7 +61,7 @@ export function AnalysisFindings({
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 text-sm font-medium text-slate-800 hover:bg-slate-50">
           <span className="inline-flex items-center gap-2">
             <FileText className="h-4 w-4 text-slate-500" aria-hidden="true" />
-            Original Client Request Reference
+            <span>Original Client Request Reference</span>
           </span>
           <span className="text-xs text-slate-500 tabular-nums">
             {originalRequest.length} characters · Click to expand
@@ -91,26 +100,32 @@ export function AnalysisFindings({
           ) : (
             <ul className="divide-y divide-slate-200">
               {analysis.confirmedRequirements.map((item, idx) => (
-                <li key={idx} className="px-5 py-4 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-emerald-800 font-medium">
-                    <span>Confirmed</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-slate-600">
+                <li key={idx} className="px-5 py-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <span className="font-semibold text-emerald-800">
+                      Status: Confirmed
+                    </span>
+                    <span className="font-medium text-slate-600">
                       {CATEGORY_LABELS[item.category]}
                     </span>
                   </div>
-                  <p className="text-sm font-semibold text-slate-900">
+
+                  <p className="text-sm font-semibold text-slate-900 leading-snug">
                     {item.requirement}
                   </p>
+
                   <p className="text-xs leading-relaxed text-slate-600">
                     {item.explanation}
                   </p>
-                  <p className="pt-1 text-xs text-slate-700">
-                    <span className="font-medium text-slate-500">Evidence: </span>
-                    <span className="font-mono text-slate-800">
-                      “{item.exactSupportingPhrase}”
+
+                  <div className="border-t border-slate-100 pt-2.5 space-y-1">
+                    <span className="block text-[11px] font-semibold text-slate-500">
+                      Supporting quotation
                     </span>
-                  </p>
+                    <p className="font-mono text-xs leading-relaxed text-slate-800">
+                      “{item.exactSupportingPhrase}”
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -141,40 +156,47 @@ export function AnalysisFindings({
           ) : (
             <ul className="divide-y divide-slate-200">
               {analysis.unclearRequirements.map((item, idx) => (
-                <li key={idx} className="px-5 py-4 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-amber-800 font-medium">
-                    <span>Unclear</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-slate-600">
+                <li key={idx} className="px-5 py-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <span className="font-semibold text-amber-800">
+                      Status: Unclear
+                    </span>
+                    <span className="font-medium text-slate-600">
                       {CATEGORY_LABELS[item.category]}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-700">
-                    <span className="font-medium text-slate-500">
-                      Original statement:{" "}
-                    </span>
-                    <span className="font-mono text-slate-900">
-                      “{item.originalStatement}”
-                    </span>
-                  </p>
-                  <p className="text-xs text-slate-700">
-                    <span className="font-medium text-slate-500">
-                      Supporting phrase:{" "}
-                    </span>
-                    <span className="font-mono text-slate-800">
-                      “{item.exactSupportingPhrase}”
-                    </span>
-                  </p>
-                  <p className="text-sm text-slate-800">
-                    <span className="font-semibold text-slate-900">What is unclear: </span>
+
+                  <p className="text-sm font-semibold text-slate-900 leading-snug">
                     {item.whatIsUnclear}
                   </p>
+
                   <p className="text-xs leading-relaxed text-slate-600">
                     <span className="font-semibold text-slate-800">
                       Needs clarification:{" "}
                     </span>
                     {item.whatNeedsClarification}
                   </p>
+
+                  <div className="border-t border-slate-100 pt-2.5 space-y-1.5">
+                    <div>
+                      <span className="block text-[11px] font-semibold text-slate-500">
+                        Original statement
+                      </span>
+                      <p className="font-mono text-xs leading-relaxed text-slate-800">
+                        “{item.originalStatement}”
+                      </p>
+                    </div>
+                    {item.exactSupportingPhrase !== item.originalStatement && (
+                      <div>
+                        <span className="block text-[11px] font-semibold text-slate-500">
+                          Supporting phrase
+                        </span>
+                        <p className="font-mono text-xs leading-relaxed text-slate-700">
+                          “{item.exactSupportingPhrase}”
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -202,7 +224,7 @@ export function AnalysisFindings({
           </header>
 
           <div className="border-b border-slate-100 bg-slate-50/60 px-5 py-2.5 text-xs text-slate-600">
-            Unspecified decisions identified by analysis (not assumed to be mandatory features).
+            Unspecified decisions prioritised by urgency (not assumed to be mandatory features).
           </div>
 
           {analysis.missingInformation.length === 0 ? (
@@ -211,30 +233,44 @@ export function AnalysisFindings({
             </div>
           ) : (
             <ul className="divide-y divide-slate-200">
-              {analysis.missingInformation.map((item, idx) => (
-                <li key={idx} className="px-5 py-4 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-rose-800 font-medium">
-                    <span>Missing</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-slate-600">
-                      {CATEGORY_LABELS[item.category]}
-                    </span>
-                  </div>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {item.missingDetail}
-                  </p>
-                  <p className="text-xs leading-relaxed text-slate-600">
-                    <span className="font-semibold text-slate-800">Why it matters: </span>
-                    {item.whyItMatters}
-                  </p>
-                  <p className="text-xs leading-relaxed text-slate-700">
-                    <span className="font-semibold text-slate-800">
-                      Suggested clarification:{" "}
-                    </span>
-                    {item.suggestedClarification}
-                  </p>
-                </li>
-              ))}
+              {analysis.missingInformation.map((item, idx) => {
+                const urgencyInfo = MISSING_URGENCY_LABELS[item.urgency];
+                return (
+                  <li key={idx} className="px-5 py-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <span className={`font-semibold ${URGENCY_STYLES[item.urgency]}`}>
+                        {urgencyInfo.label}
+                      </span>
+                      <span className="font-medium text-slate-600">
+                        {CATEGORY_LABELS[item.category]}
+                      </span>
+                    </div>
+
+                    <p className="text-sm font-semibold text-slate-900 leading-snug">
+                      {item.missingDetail}
+                    </p>
+
+                    <p className="text-xs text-slate-500">
+                      {urgencyInfo.description}
+                    </p>
+
+                    <div className="border-t border-slate-100 pt-2.5 space-y-1.5 text-xs leading-relaxed">
+                      <p className="text-slate-600">
+                        <span className="font-semibold text-slate-800">
+                          Why it matters:{" "}
+                        </span>
+                        {item.whyItMatters}
+                      </p>
+                      <p className="text-slate-700">
+                        <span className="font-semibold text-slate-800">
+                          Suggested clarification:{" "}
+                        </span>
+                        {item.suggestedClarification}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </article>
@@ -263,33 +299,43 @@ export function AnalysisFindings({
           ) : (
             <ul className="divide-y divide-slate-200">
               {analysis.vagueLanguage.map((item, idx) => (
-                <li key={idx} className="px-5 py-4 space-y-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900 font-mono">
-                      “{item.term}”
-                    </p>
-                    <span className="text-xs font-medium text-slate-500">
-                      Unmeasured expression
+                <li key={idx} className="px-5 py-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <span className="font-semibold text-slate-700">
+                      Unmeasured Expression
+                    </span>
+                    <span className="font-medium text-slate-500">
+                      Needs measurable criteria
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600">
-                    <span className="font-medium text-slate-500">In context: </span>
-                    <span className="font-mono text-slate-800">
+
+                  <p className="text-sm font-semibold text-slate-900 font-mono">
+                    “{item.term}”
+                  </p>
+
+                  <div className="space-y-1.5 text-xs leading-relaxed">
+                    <p className="text-slate-700">
+                      <span className="font-semibold text-slate-900">
+                        Stated intention:{" "}
+                      </span>
+                      {item.clientIntention}
+                    </p>
+                    <p className="text-slate-600">
+                      <span className="font-semibold text-slate-800">
+                        Missing measurable criteria:{" "}
+                      </span>
+                      {item.missingMeasurableCriteria}
+                    </p>
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-2.5 space-y-1">
+                    <span className="block text-[11px] font-semibold text-slate-500">
+                      Supporting quotation
+                    </span>
+                    <p className="font-mono text-xs leading-relaxed text-slate-800">
                       “{item.exactSupportingPhrase}”
-                    </span>
-                  </p>
-                  <p className="text-xs leading-relaxed text-slate-700">
-                    <span className="font-semibold text-slate-900">
-                      Stated intention:{" "}
-                    </span>
-                    {item.clientIntention}
-                  </p>
-                  <p className="text-xs leading-relaxed text-slate-600">
-                    <span className="font-semibold text-slate-800">
-                      Needs measurable criteria:{" "}
-                    </span>
-                    {item.missingMeasurableCriteria}
-                  </p>
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
