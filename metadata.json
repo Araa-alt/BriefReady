@@ -1,0 +1,6 @@
+{
+  "name": "BriefReady",
+  "description": "AI-powered project requirements analysis engine for freelancers and small development teams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
