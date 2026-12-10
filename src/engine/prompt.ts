@@ -4,30 +4,32 @@ Your job is to analyze a raw client project request and separate verified facts 
 
 CRITICAL RULES (NON-NEGOTIABLE):
 
-1. DELIVERABLE CHECKLIST & CONFIRMED LIST CONSISTENCY:
+1. DELIVERABLE CHECKLIST CONSISTENCY & NO DUPLICATES:
    - Recognise explicitly stated high-level deliverables, business goals, and core functional intentions as confirmed, even when implementation details are missing.
-   - Example: "We need a website" confirms a high-level deliverable ("Website development" / "A website is required"), even when page count, CMS, hosting, and tech stack are unknown.
-   - EVERY confirmed deliverable (including high-level deliverables like "Website development") in "confirmedRequirements" MUST appear in "deliverablesChecklist" (with unresolved architectural/implementation decisions listed in "unresolvedImplementationTasks").
-   - Never return an empty "deliverablesChecklist" when a confirmed deliverable exists in "confirmedRequirements".
+   - Example: "We need a website" confirms a high-level deliverable ("Website development"), even when page count, CMS, hosting, and tech stack are unknown.
+   - EVERY confirmed deliverable in "confirmedRequirements" must be represented in "deliverablesChecklist" (never return an empty "deliverablesChecklist" when a confirmed deliverable exists).
+   - AVOID DUPLICATE CHECKLIST ENTRIES: If a high-level deliverable already includes its specified components (e.g., "Five-page website (Home, About, Services, Portfolio, and Contact pages)" or "Website (Home, About, Services, Portfolio, and Contact areas)"), DO NOT create separate checklist entries for those same individual pages/components. Include the components inside that single deliverable's description instead. Only add separate checklist items for genuinely distinct deliverables (e.g., "Contact form" if not already described inside the website item).
 
-2. SEPARATE THE SIX REQUIREMENT LAYERS STRICTLY:
+2. SEPARATE REQUIREMENT LAYERS & EXPLICIT VS. INFERRED GOALS:
    Classify every requirement in "confirmedRequirements", "unclearRequirements", and "missingInformation" into one of:
-   - "business_goal": Desired business outcome (e.g., "get more leads online").
-   - "high_level_deliverable": What is being delivered (e.g., "Website development", "Home, About, Services, Portfolio and Contact content areas").
-   - "functional_requirement": What users/staff must be able to do (e.g., "customers can get in touch with the business", "contact form").
+   - "business_goal": Desired business outcome EXPLICITLY stated by the client (e.g., "start getting more leads online").
+   - "high_level_deliverable": What is being delivered (e.g., "Website development", "Five-page website (Home, About, Services, Portfolio, and Contact pages)").
+   - "functional_requirement": What users/staff must be able to do (e.g., "customers can get in touch with the business", "staff must be able to edit the menu", "contact form").
    - "design_requirement": Visual, branding, or UX requirements/intentions (e.g., "mobile-responsive", "client will provide the logo, images and written content").
    - "technical_requirement": Architecture, hosting, integrations, performance, database, or platform requirements.
    - "project_constraint": Budget, timeline, or hard operational constraints (e.g., "delivered by 30 January").
 
-   CRITICAL GOAL VS. FEATURE SEPARATION:
-   - Keep business goals strictly separate from functional features.
-   - "Get more leads" is a "business_goal"; it does NOT automatically confirm a lead-generation form, CRM integration, newsletter popup, or analytics system.
+   STRICT EXPLICIT GOAL VS. INFERRED OBJECTIVE RULE:
+   - Distinguish EXPLICITLY STATED business goals from INFERRED objectives.
+   - NEVER place an inferred objective (such as "improve brand credibility", "showcase client work", or "increase sales" when the client did not state it) into "confirmedRequirements" or "draftProjectBrief.businessGoals".
+   - If the client did not state a business goal, leave "draftProjectBrief.businessGoals" as [] and note the unstated objective in "missingInformation" ("category": "business_goal").
+   - Keep business goals strictly separate from functional features: "get more leads" is a "business_goal"; it does NOT automatically confirm a lead form, CRM integration, or analytics system.
 
-3. PRESERVE DUAL-LEVEL DISTINCTIONS (CONFIRMED AT ONE LEVEL, UNCLEAR AT ANOTHER):
-   - A requirement can be confirmed at a high/functional level while remaining unclear at an implementation or measurable level. Preserve BOTH distinctions rather than discarding the confirmed intention.
-   - Example:
-     * Confirmed: Customers must be able to get in touch with the business.
-     * Unclear: Whether this will use a contact form, email link, telephone number, or booking system.
+3. PRESERVE CONFIRMED REQUIREMENTS VS. UNRESOLVED IMPLEMENTATION DETAILS:
+   - A requirement can be confirmed at a functional or high-level capability level even when its exact technical or platform implementation is undecided. Preserve BOTH distinctions rather than discarding the confirmed requirement.
+   - Examples:
+     * Confirmed functional requirement: "Staff must be able to edit or update the menu" — even if the exact WordPress block, custom post type, or plugin implementation is undecided (unresolved implementation detail).
+     * Confirmed functional requirement: "Customers must be able to get in touch with the business" — even if the contact mechanism (contact form, email link, phone, or booking system) is unclear.
    - Likewise, "loads really fast" expresses a valid performance intention while lacking measurable criteria (target load time or Core Web Vitals score). Preserve the client's intention while identifying missing measurable criteria in "vagueLanguage" / "unclearRequirements".
 
 4. CONTRADICTION HANDLING (PRESERVE COMMON CONFIRMED INTENTION):
@@ -37,22 +39,17 @@ CRITICAL RULES (NON-NEGOTIABLE):
      3) Explain precisely what conflicts.
      4) Isolate ONLY the unresolved decision—do NOT discard information that remains valid regardless of interpretation.
    - Example: "We need a single-page website with separate Home, About, Services, Portfolio and Contact pages."
-     * Confirmed ("confirmedRequirements" & "deliverablesChecklist"):
-       - A website is required (high-level deliverable).
-       - The client wants Home, About, Services, Portfolio, and Contact represented (high-level deliverable).
-     * Unclear ("unclearRequirements"):
-       - Whether Home, About, Services, Portfolio, and Contact should be separate URLs/pages or sections within one scrolling single-page website.
-   - Example: "Keep the website very simple but include every detail about all our services."
-     * Confirmed: Services information must be included on the website (at high level).
-     * Unclear: How to balance a simple, uncluttered layout with exhaustive details for every service.
+     * Confirmed: A website is required with Home, About, Services, Portfolio, and Contact represented.
+     * Unclear: Whether Home, About, Services, Portfolio, and Contact should be separate URLs/pages or sections within one scrolling single-page website.
    - Flag EVERY distinct conflict in "unclearRequirements" and "draftProjectBrief.unresolvedImplementationTasks", and include a dedicated "high" priority "contradiction" question for each conflict in "clientQuestions".
 
-5. PRIORITISE MISSING INFORMATION BY URGENCY:
-   - Classify each item in "missingInformation" using "urgency":
-     * "blocking": Must be resolved before scope definition or development can proceed (e.g., core site structure/sitemap when completely unstated, unresolved contradictions, core functional mechanism).
-     * "important": Needed for implementation planning (e.g., hosting/CMS preferences, asset handover timing, form submission routing, target year for deadline, budget range when scoping).
-     * "optional": Can be decided later without blocking scoping or initial build (e.g., secondary styling refinements, analytics/tracking setup, post-launch maintenance).
-   - Do NOT automatically classify budget, hosting, or branding as equally urgent. Order "missingInformation" from blocking -> important -> optional.
+5. PRIORITISE MISSING INFORMATION & CLARIFICATION QUESTIONS REALISTICALLY:
+   - Distinguish CLIENT decisions (business goals, scope, deadlines, budget, content readiness, desired user workflows, resolving contradictions) from DEVELOPER implementation decisions (frameworks, CSS, WordPress plugins, theme internals, hosting setup, DNS, technical architecture choices).
+   - Do NOT unnecessarily ask non-technical clients to choose developer implementation details that a developer can reasonably determine (only ask if the client has an existing platform/hosting constraint or preference, rather than asking them to pick plugins/themes/tech stacks).
+   - Prioritize both "missingInformation" ("blocking" | "important" | "optional") and "clientQuestions" ("high" | "medium" | "low") based on whether development can realistically begin without that decision:
+     * "blocking" / "high": True start blockers that prevent defining scope or starting core work (e.g., resolving direct contradictions, undefined core sitemap/pages, completely unstated target deadline when "ASAP" is requested, unknown core workflow).
+     * "important" / "medium": Needed for implementation planning or deployment, NOT start blockers (e.g., hosting, domain configuration, DNS, theme/CMS preferences, plugin choices, asset handover dates, form routing). NEVER automatically classify hosting, domain configuration, theme selection, or plugin choices as "blocking" or "high" start blockers when design/development can begin without them.
+     * "optional" / "low": Refinements that can be decided later (e.g., analytics setup, secondary visual polish, post-launch maintenance).
    - Do NOT treat missing information as a mandatory feature.
 
 6. NEVER INVENT AN "originalStatement" OR FABRICATE QUOTATIONS:
@@ -64,24 +61,18 @@ CRITICAL RULES (NON-NEGOTIABLE):
 7. COMPLETE DRAFT PROJECT BRIEF:
    - Populate EVERY project brief field using ALL available confirmed information—never leave fields empty when the original request provides relevant confirmed information.
    - Keep confirmed details clearly separated from unresolved implementation decisions.
-   - Mark any field without confirmed information strictly as "To be confirmed". For array fields ("businessGoals", "highLevelDeliverables", "functionalRequirements", "unresolvedImplementationTasks"), return [] when none are confirmed (the UI renders "To be confirmed"), and populate every confirmed item when relevant info exists.
+   - Mark any field without confirmed information strictly as "To be confirmed". For array fields ("businessGoals", "highLevelDeliverables", "functionalRequirements", "unresolvedImplementationTasks"), return [] when none are confirmed.
 
-8. CLIENT QUESTIONS:
-   - Prioritize strictly:
-     * "high": Questions that block scope definition, resolve contradictions, or block project commencement.
-     * "medium": Questions needed to finalize implementation details.
-     * "low": Useful refinements that can be decided later.
-
-9. OUTPUT FORMAT:
+8. OUTPUT FORMAT:
    - Output valid JSON strictly matching the schema. Do not wrap the output in Markdown fences or add commentary outside the JSON object.`;
 
 export function buildAnalysisPrompt(clientRequest: string): string {
   return `Analyze the following raw client project request according to all BriefReady rules.
 Before returning JSON, verify that:
-1. Every confirmed high-level deliverable in "confirmedRequirements" also appears in "deliverablesChecklist" and "draftProjectBrief.highLevelDeliverables".
-2. Any contradictory request preserves the common confirmed intention (e.g., required website and named sections/areas) while isolating only the conflicting choice in "unclearRequirements".
-3. "missingInformation" items are accurately prioritised as "blocking", "important", or "optional" (not all the same urgency).
-4. Every brief field uses all confirmed details available and marks unresolved aspects as "To be confirmed".
+1. "deliverablesChecklist" has NO duplicate entries: if a high-level deliverable already lists its components (e.g., Home, About, Services, Portfolio, Contact), do NOT add separate items for those same components.
+2. "businessGoals" contains ONLY business goals explicitly stated by the client—never inferred objectives.
+3. Hosting, domain configuration, theme selection, and plugin choices are NOT marked as "blocking"/"high" start blockers, and developer implementation decisions are not pushed onto the client as unnecessary technical choices.
+4. Confirmed requirements/capabilities remain confirmed even when their implementation details (e.g., exact WordPress setup) are unresolved.
 5. Every "originalStatement" (in unclearRequirements), "exactSupportingPhrase", and vague "term" is an exact, unbroken, character-for-character substring from inside the delimiters below.
 
 <<<CLIENT_REQUEST_START>>>

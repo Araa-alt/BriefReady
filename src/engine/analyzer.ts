@@ -153,24 +153,129 @@ async function callModel(
   return rawJson;
 }
 
+const GENERIC_DELIVERABLE_WORDS = new Set([
+  "website",
+  "websites",
+  "site",
+  "sites",
+  "page",
+  "pages",
+  "section",
+  "sections",
+  "area",
+  "areas",
+  "content",
+  "development",
+  "design",
+  "build",
+  "with",
+  "and",
+  "the",
+  "for",
+  "from",
+  "that",
+  "must",
+  "need",
+  "needs",
+  "required",
+  "represented",
+  "confirmed",
+  "separate",
+  "containing",
+  "including",
+  "featuring",
+  "five",
+  "single",
+  "multi",
+  "high",
+  "level",
+  "deliverable",
+]);
+
+function extractComponentKeywords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !GENERIC_DELIVERABLE_WORDS.has(w));
+}
+
 function normalizeConsistency(analysis: BriefReadyAnalysis): BriefReadyAnalysis {
   const confirmedDeliverables = analysis.confirmedRequirements.filter(
     (r) => r.category === "high_level_deliverable"
   );
 
-  // 1. Ensure every confirmed high-level deliverable appears in deliverablesChecklist
-  const checklist = [...analysis.deliverablesChecklist];
+  // 1. Deduplicate checklist entries whose components are already covered by a parent high-level deliverable
+  const rawChecklist = [...analysis.deliverablesChecklist];
+  const highLevelParents = rawChecklist.filter(
+    (item) =>
+      item.granularity === "high_level" &&
+      extractComponentKeywords(item.deliverable).length >= 2
+  );
+
+  const checklist: BriefReadyAnalysis["deliverablesChecklist"] = [];
+  for (const item of rawChecklist) {
+    const itemKeywords = extractComponentKeywords(item.deliverable);
+    const parentMatch = highLevelParents.find((parent) => {
+      if (parent === item) return false;
+      const parentKeywords = new Set(extractComponentKeywords(parent.deliverable));
+      if (itemKeywords.length === 0) {
+        return item.exactSupportingPhrase === parent.exactSupportingPhrase;
+      }
+      const overlapCount = itemKeywords.filter((k) => parentKeywords.has(k)).length;
+      return overlapCount > 0 && overlapCount === itemKeywords.length;
+    });
+
+    if (parentMatch) {
+      // Preserve any unique unresolved implementation tasks on the parent item
+      const existingTasks = new Set(
+        parentMatch.unresolvedImplementationTasks.map((t) => t.toLowerCase())
+      );
+      for (const task of item.unresolvedImplementationTasks) {
+        if (!existingTasks.has(task.toLowerCase())) {
+          parentMatch.unresolvedImplementationTasks.push(task);
+          existingTasks.add(task.toLowerCase());
+        }
+      }
+      continue;
+    }
+
+    const alreadyDuplicate = checklist.some(
+      (existing) =>
+        existing.deliverable.toLowerCase() === item.deliverable.toLowerCase()
+    );
+    if (!alreadyDuplicate) {
+      checklist.push(item);
+    }
+  }
+
+  // 2. Ensure every confirmed high-level deliverable appears in deliverablesChecklist without duplicating covered components
   for (const item of confirmedDeliverables) {
     const reqNorm = item.requirement.toLowerCase();
+    const reqKeywords = extractComponentKeywords(item.requirement);
+
     const alreadyPresent = checklist.some((c) => {
       const delivNorm = c.deliverable.toLowerCase();
-      return (
+      if (
         delivNorm === reqNorm ||
         delivNorm.includes(reqNorm) ||
-        reqNorm.includes(delivNorm) ||
-        (reqNorm.includes("website") && delivNorm.includes("website"))
-      );
+        reqNorm.includes(delivNorm)
+      ) {
+        return true;
+      }
+      if (reqKeywords.length === 0 && reqNorm.includes("website") && delivNorm.includes("website")) {
+        return true;
+      }
+      const delivKeywords = new Set(extractComponentKeywords(c.deliverable));
+      if (reqKeywords.length > 0) {
+        const coveredCount = reqKeywords.filter((k) => delivKeywords.has(k)).length;
+        if (coveredCount === reqKeywords.length) {
+          return true;
+        }
+      }
+      return false;
     });
+
     if (!alreadyPresent) {
       checklist.push({
         deliverable: item.requirement,
